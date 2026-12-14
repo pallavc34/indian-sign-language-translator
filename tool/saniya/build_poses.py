@@ -69,7 +69,7 @@ def finger_rest(finger, side):
     return np.array([*points, points[2] + rest[chain[-1]][1].apply([0, length, 0])])
 
 
-def measure(side, points):
+def measure(side, points, depth_in_meters):
     # Recover the scale shared by both hands from the metacarpals and phalanges.
     wrist = rest["hand_" + side][0]
 
@@ -77,7 +77,10 @@ def measure(side, points):
         errors = []
         for i, f in enumerate(fingers):
             p = np.vstack([points[0], points[1 + i * 4 : 5 + i * 4]])
-            delta = np.diff(p, axis=0) * [scale[0], scale[0], 1]
+            delta = np.diff(p, axis=0)
+            delta[:, :2] *= scale[0]
+            if not depth_in_meters:
+                delta[:, 2] *= scale[0]
             lengths = np.linalg.norm(
                 np.diff(np.vstack([wrist, finger_rest(f, side)]), axis=0), axis=1
             )
@@ -127,14 +130,12 @@ def fit_digit(original, wanted, palm, origin, thumb):
     return solve(fit.x)
 
 
-def fit_hand(side, points, scale, constrained):
+def fit_hand(side, points, scale, constrained, depth_in_meters=False):
     wrist = rest["hand_" + side][0]
     # MediaPipe reports depth in image-width fractions; the hand annotation
-    # used millimetres. Bring both into the rig's metre scale.
+    # used millimetres, which the /1000 above already turned into metres.
     depth = points[:, 2] - points[0, 2]
-    if np.max(np.abs(points[:, 2])) > 1:
-        depth = depth / 1000
-    else:
+    if not depth_in_meters:
         depth = depth * scale
     target = np.column_stack(
         [
@@ -269,8 +270,10 @@ contacts = {
     "z": (6, 8),
 }
 landmarks_file = os.environ.get("SANITY_LANDMARKS", "hand_landmarks_mix.json")
-use_hacks = os.environ.get("SANITY_HACKS", "1") == "1"
-for letter, hands in json.loads((HERE / landmarks_file).read_text()).items():
+use_hacks = os.environ.get("SANITY_HACKS", "0") == "1"
+data = json.loads((HERE / landmarks_file).read_text())
+sources = data.pop("_sources", {})
+for letter, hands in data.items():
     points = {
         side: np.array(coords, dtype=float) / 1000 for side, coords in hands.items()
     }
@@ -285,13 +288,23 @@ for letter, hands in json.loads((HERE / landmarks_file).read_text()).items():
     crossed = letter in {"n", "r"}
     if crossed:
         points = {"l" if s == "r" else "r": p for s, p in points.items()}
-    scale = np.mean([measure(s, p) for s, p in points.items()])
+    letter_sources = sources.get(letter, {})
+    scale = np.mean(
+        [
+            measure(s, p, letter_sources.get(s, "mp") == "manual")
+            for s, p in points.items()
+        ]
+    )
     all_xy = np.vstack(list(points.values()))[:, :2]
     center = (all_xy.min(axis=0) + all_xy.max(axis=0)) / 2
     world, wrists, offsets = dict(neutral), {}, {}
     for side, p in points.items():
         frames, fitted = fit_hand(
-            side, p, scale, False
+            side,
+            p,
+            scale,
+            False,
+            letter_sources.get(side, "mp") == "manual",
         )
         world.update(frames)
         # Center the visible handshape on the sternum, including the fingers.

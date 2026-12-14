@@ -85,13 +85,36 @@ window.Saniya = {
       parts = [];
       const { scene: avatar } = await new GLTFLoader().parseAsync(buffer, '');
       scene.add(avatar);
-      const names = Object.keys(poses.welcome);
+      // The pose library only stores the arms and hands. The torso, neck,
+      // head and eyes are driven by the idle layer, so they join the rig at
+      // their rest rotations.
+      const armNames = Object.keys(poses.welcome);
+      const bodyNames = [
+        'pelvis',
+        'spine_01',
+        'spine_02',
+        'spine_03',
+        'neck_01',
+        'head',
+        'clavicle_l',
+        'clavicle_r',
+        'eye_l',
+        'eye_r',
+      ];
+      const names = [...armNames, ...bodyNames];
       bones = names.map((name) => avatar.getObjectByName(name));
       if (bones.some((b) => !b)) throw Error('Missing skeleton joint');
+      const rest = names.map((name, i) =>
+        i < armNames.length ? null : bones[i].quaternion.clone(),
+      );
       const library = Object.fromEntries(
-        Object.entries(poses).map(([name, q]) => [
-          name,
-          names.map((b) => new THREE.Quaternion().fromArray(q[b])),
+        Object.entries(poses).map(([poseName, q]) => [
+          poseName,
+          names.map((name, i) =>
+            i < armNames.length
+              ? new THREE.Quaternion().fromArray(q[name])
+              : rest[i].clone(),
+          ),
         ]),
       );
       fairSkin(THREE, avatar);
@@ -101,7 +124,9 @@ window.Saniya = {
         if (mesh.isSkinnedMesh) mesh.frustumCulled = false;
         if (mesh.isMesh && mesh.morphTargetDictionary && !face) face = mesh;
         // The baby-hair cards read as scratches on the forehead at phone size.
-        if (mesh.isMesh && /baby hairs/i.test(mesh.name || '')) mesh.visible = false;
+        if (mesh.isMesh && /baby[ _]hairs/i.test(mesh.name || '')) {
+          mesh.visible = false;
+        }
         if (mesh.isMesh) {
           const materials = Array.isArray(mesh.material)
             ? mesh.material

@@ -20,6 +20,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Use the camera to read fingerspelled letters. Camera frames stay on this device and are never uploaded.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Use the microphone so Saniya can fingerspell what you say.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

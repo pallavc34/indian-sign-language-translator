@@ -13,11 +13,12 @@ const wave = (t, hz, phase = 0) => Math.sin(t * hz * TAU + phase);
 
 function boneParams(name) {
   if (/^(thumb|index|middle|ring|pinky)_/.test(name)) {
-    const seg = name.slice(-2);
+    // Names look like index_01_r, so read the segment number, not the side.
+    const seg = name.match(/_(\d\d)_/)?.[1];
     return {
       k: 330,
       zeta: 0.8,
-      delay: seg === '01' ? 0.12 : seg === '02' ? 0.14 : 0.16,
+      delay: seg === '01' ? 0.06 : seg === '02' ? 0.08 : 0.1,
     };
   }
   if (name.startsWith('hand_')) return { k: 205, zeta: 0.72, delay: 0.09 };
@@ -265,7 +266,7 @@ export function createEngine({
       const letters = Array.from(word);
       letters.forEach((letter, i) => {
         if (i && letter === letters[i - 1]) {
-          steps.push({ pose: 'release:' + letter, amount: 1, duration: 0.14 });
+          steps.push({ pose: 'release:' + letter, amount: 1, duration: 0.18 });
         }
         const jitter = ((letter.charCodeAt(0) * 53 + i * 17) % 100) / 100;
         steps.push({
@@ -304,7 +305,9 @@ export function createEngine({
   }
 
   function update(dt) {
-    dt = clamp(dt, 0, 1 / 30);
+    // A slow frame must not slow the signing clock; only the spring
+    // integration is subdivided for stability.
+    dt = Math.min(dt, 0.25);
     time += dt;
 
     // Delayed targets give the arm a head start over the fingers.
@@ -330,9 +333,14 @@ export function createEngine({
     for (let i = 0; i < N; i++) {
       idleFor(names[i], idleQ[i]);
       targetQ[i].copy(base[i]).multiply(idleQ[i]);
-      spring(i, dt);
-      bones[i].quaternion.copy(current[i]);
     }
+    let remaining = dt;
+    while (remaining > 1e-6) {
+      const step = Math.min(remaining, 1 / 60);
+      for (let i = 0; i < N; i++) spring(i, step);
+      remaining -= step;
+    }
+    for (let i = 0; i < N; i++) bones[i].quaternion.copy(current[i]);
 
     const signing = run ? 1 : 0;
     signingBlend += (signing - signingBlend) * (1 - Math.exp(-dt * 4));

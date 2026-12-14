@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "model": "assets/models/signs_to_speech_v1.tflite",
+  "model_sha256": "b55e1c8a6208ba095207fc81c6d57422f1d95ece1937d38904d9d5571450c92b",
+  "model_bytes": 89600,
+  "labels": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "input": {
+    "shape": [
+      1,
+      88
+    ],
+    "dtype": "float32"
+  },
+  "output": {
+    "shape": [
+      1,
+      35
+    ],
+    "dtype": "float32"
+  },
+  "tensorflow": "2.21.0",
+  "seed": 20261127,
+  "split": {
+    "rules": {
+      "train": [
+        0,
+        799
+      ],
+      "gap_1": [
+        800,
+        849
+      ],
+      "validation": [
+        850,
+        999
+      ],
+      "gap_2": [
+        1000,
+        1049
+      ],
+      "test": [
+        1050,
+        1199
+      ]
+    },
+    "train_rows": 28000,
+    "train_detected": 27978,
+    "train_photometric_rows": 27965,
+    "validation_rows": 5250,
+    "validation_detected": 5250,
+    "train_misses": 22,
+    "validation_misses": 0,
+    "test_read": false
+  },
+  "augmentation": {
+    "mirror_handedness_swap": 0.5,
+    "handedness_swap_without_mirror": 0.1,
+    "rotation_degrees": [
+      -15,
+      15
+    ],
+    "scale": [
+      0.9,
+      1.12
+    ],
+    "joint_jitter_sigma": 0.012,
+    "finger_chain_dropout": 0.06,
+    "hand_dropout_two_hand_frames": 0.06,
+    "photometric_variants": 27965
+  },
+  "training": {
+    "epochs_requested": 60,
+    "epochs_run": 23,
+    "batch_size": 256,
+    "best_validation_accuracy_detected_only": 0.9998,
+    "history": [
+      {
+        "epoch": 1,
+        "val_accuracy": 0.9745
+      },
+      {
+        "epoch": 2,
+        "val_accuracy": 0.9758
+      },
+      {
+        "epoch": 3,
+        "val_accuracy": 0.977
+      },
+      {
+        "epoch": 4,
+        "val_accuracy": 0.9771
+      },
+      {
+        "epoch": 5,
+        "val_accuracy": 0.9937
+      },
+      {
+        "epoch": 6,
+        "val_accuracy": 0.979
+      },
+      {
+        "epoch": 7,
+        "val_accuracy": 0.9958
+      },
+      {
+        "epoch": 8,
+        "val_accuracy": 0.9907
+      },
+      {
+        "epoch": 9,
+        "val_accuracy": 0.997
+      },
+      {
+        "epoch": 10,
+        "val_accuracy": 0.9979
+      },
+      {
+        "epoch": 11,
+        "val_accuracy": 0.9977
+      },
+      {
+        "epoch": 12,
+        "val_accuracy": 0.9987
+      },
+      {
+        "epoch": 13,
+        "val_accuracy": 0.9987
+      },
+      {
+        "epoch": 14,
+        "val_accuracy": 0.9977
+      },
+      {
+        "epoch": 15,
+        "val_accuracy": 0.9998
+      },
+      {
+        "epoch": 16,
+        "val_accuracy": 0.9994
+      },
+      {
+        "epoch": 17,
+        "val_accuracy": 0.9989
+      },
+      {
+        "epoch": 18,
+        "val_accuracy": 0.9996
+      },
+      {
+        "epoch": 19,
+        "val_accuracy": 0.999
+      },
+      {
+        "epoch": 20,
+        "val_accuracy": 0.9996
+      },
+      {
+        "epoch": 21,
+        "val_accuracy": 0.9998
+      },
+      {
+        "epoch": 22,
+        "val_accuracy": 0.9994
+      },
+      {
+        "epoch": 23,
+        "val_accuracy": 0.9998
+      }
+    ],
+    "wall_seconds": 8.5
+  },
+  "threshold": {
+    "threshold": 0.9,
+    "coverage": 0.9819,
+    "accepted_accuracy": 0.9998,
+    "min_coverage": 0.95,
+    "max_threshold": 0.9,
+    "uncapped_threshold_at_min_coverage": 0.985,
+    "coverage_target_met": true,
+    "target_accepted_accuracy": 0.99,
+    "reached_target_accuracy": true,
+    "lowest_threshold_at_target_accuracy": 0.05,
+    "raw_accuracy_detected": 0.9998
+  },
+  "verification": {
+    "fold_standardisation_max_abs_error": 0.0001220703125,
+    "tflite_vs_keras_max_abs_error": 0.0001220703125,
+    "keras_accuracy": 0.9998,
+    "latency_ms_p50_host": 0.002,
+    "latency_ms_p95_host": 0.003
+  },
+  "training_input_sha256": "e3b4695c92484dd8b97cb6d38c3b2b8297fa8d0cfd324adcdab0f82c63e42d9e"
+}

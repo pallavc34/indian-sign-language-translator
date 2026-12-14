@@ -1,204 +1,117 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
-import 'package:sign_language_translator/screens/ZoomScreen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sign_language_translator/features/signs_to_speech/capture/camera_landmark_preview.dart';
+import 'package:sign_language_translator/features/signs_to_speech/capture/camera_landmark_source.dart';
+import 'package:sign_language_translator/features/signs_to_speech/capture/capture_lifecycle.dart';
+import 'package:sign_language_translator/features/signs_to_speech/contracts.dart';
+import 'package:sign_language_translator/features/signs_to_speech/data/transcript_controller.dart';
+import 'package:sign_language_translator/features/signs_to_speech/data/tts_adapter.dart';
+import 'package:sign_language_translator/features/signs_to_speech/factories.dart';
+import 'package:sign_language_translator/features/signs_to_speech/recognizer/recognition_engine.dart';
+import 'package:sign_language_translator/features/signs_to_speech/ui/signs_to_speech_screen.dart';
 
+/// Entry point for the signs-to-speech mode.
+///
+/// The original keyboard screen lives on as the default surface of
+/// [SignsToSpeechScreen]: the same 26 image tiles, SPACE, and ZoomScreen
+/// long-press reference, now sharing one editable transcript with the camera.
+/// Mounting this widget never starts capture; the camera only starts from the
+/// screen's explicit Camera action.
+///
+/// Dependencies default to the frozen factory seams, which now resolve to the
+/// real camera pipeline and the bundled classifier. Tests inject a landmark
+/// source, a recogniser, or a [Tts] implementation without changing this call
+/// site.
 class SignsToSpeechTranslator extends StatefulWidget {
-  const SignsToSpeechTranslator({super.key});
+  const SignsToSpeechTranslator({
+    super.key,
+    this.landmarkSource,
+    this.recognizer,
+    this.tts,
+    this.initialSurface = SignsToSpeechSurface.keyboard,
+    this.cameraPreview,
+    this.enableCamera = false,
+  });
+
+  /// Overrides the camera/landmark seam. Tests inject a fake or a recorded
+  /// source here.
+  final LandmarkSource? landmarkSource;
+
+  /// Overrides the classifier seam.
+  final Recognizer? recognizer;
+
+  /// Overrides speech output; production uses `flutter_tts` behind the [Tts]
+  /// port so availability is checked before anything is spoken.
+  final Tts? tts;
+
+  final SignsToSpeechSurface initialSurface;
+
+  /// Overrides the preview widget. By default the preview is derived from the
+  /// camera source this screen created (see [_SignsToSpeechTranslatorState]),
+  /// so the overlay always reads the same instance the recogniser does.
+  final Widget? cameraPreview;
+
+  /// Camera controls stay hidden for the shipping keyboard surface until the
+  /// camera mode is deliberately enabled by a route or integration host.
+  final bool enableCamera;
 
   @override
-  _SignsToSpeechTranslatorState createState() =>
+  State<SignsToSpeechTranslator> createState() =>
       _SignsToSpeechTranslatorState();
 }
 
 class _SignsToSpeechTranslatorState extends State<SignsToSpeechTranslator> {
-  String theText = "";
   late FlutterTts flutterTts;
+  late SignsToSpeechController _controller;
+  late LandmarkSource _source;
 
   @override
   void initState() {
     super.initState();
     initTts();
+    _source = widget.landmarkSource ?? createLandmarkSource();
+    _controller = SignsToSpeechController(
+      engine: RecognitionEngine(
+        source: _source,
+        recognizer: widget.recognizer ?? createRecognizer(),
+      ),
+      tts: widget.tts ?? FlutterTtsAdapter(flutterTts: flutterTts),
+    );
   }
 
   void initTts() {
     flutterTts = FlutterTts();
   }
 
-  void _speak() async {
-    if (theText.trim().isEmpty) {
-      Fluttertoast.showToast(msg: 'Please enter some text');
-      return;
+  /// The overlay preview for the source this screen owns.
+  ///
+  /// Only the real camera source can render one; a recorded or fake source has
+  /// no preview, and then the panel shows status and controls only rather than
+  /// an empty video frame. The widget never starts capture itself.
+  Widget? _preview() {
+    final injected = widget.cameraPreview;
+    if (injected != null) {
+      return injected;
     }
-    await flutterTts.speak(theText);
-  }
-
-  void _addChar(String char) {
-    setState(() {
-      theText += char;
-    });
-  }
-
-  void _backspace() {
-    if (theText.isNotEmpty) {
-      setState(() {
-        theText = theText.substring(0, theText.length - 1);
-      });
+    final source = _source;
+    if (source is CameraLandmarkSource) {
+      return CameraLandmarkPreview(source: source);
     }
-  }
-
-  void _clear() {
-    setState(() {
-      theText = "";
-    });
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            padding: const EdgeInsets.fromLTRB(18, 14, 8, 8),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  theText.isEmpty ? "Tap signs to build words..." : theText,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w500,
-                    color: theText.isEmpty
-                        ? colors.onSurfaceVariant
-                        : colors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    IconButton(
-                      onPressed: _clear,
-                      icon: const Icon(FluentIcons.delete_24_regular),
-                      tooltip: 'Clear Text',
-                    ),
-                    IconButton(
-                      onPressed: _backspace,
-                      icon: const Icon(FluentIcons.backspace_24_regular),
-                      tooltip: 'Backspace',
-                    ),
-                    const SizedBox(width: 4),
-                    FilledButton.icon(
-                      onPressed: _speak,
-                      icon: const Icon(FluentIcons.speaker_2_24_regular),
-                      label: const Text("Speak"),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 12.0,
-                mainAxisSpacing: 12.0,
-                childAspectRatio: 1.0,
-              ),
-              itemCount: 27, // A-Z + Space
-              itemBuilder: (context, index) {
-                if (index == 26) {
-                  return Material(
-                    color: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: colors.outlineVariant),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => _addChar(" "),
-                      child: const Center(
-                        child: Text(
-                          "SPACE",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
-                String letter = String.fromCharCode(97 + index); // a-z
-                String imagePath = 'images/$letter.png';
-
-                return Material(
-                  color: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: colors.outlineVariant),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => _addChar(letter),
-                    onLongPress: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              ZoomScreen(imageName: imagePath),
-                        ),
-                      );
-                    },
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(12.0),
-                          child: Image.asset(imagePath, fit: BoxFit.contain),
-                        ),
-                        Positioned(
-                          bottom: 4,
-                          right: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black54,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              letter.toUpperCase(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+    // Stopping on pause lives here rather than in the screen so it stays true
+    // for any host of the camera source, including a future route that mounts
+    // this screen without MainScaffold.
+    return CaptureLifecycleScope(
+      source: _source,
+      child: SignsToSpeechScreen(
+        controller: _controller,
+        initialSurface: widget.initialSurface,
+        cameraPreview: _preview(),
+        showSurfaceSwitch: widget.enableCamera,
       ),
     );
   }

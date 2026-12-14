@@ -23,7 +23,10 @@ android {
 
     defaultConfig {
         applicationId = "com.andrdoc.signlanguage"
-        minSdk = flutter.minSdkVersion
+        // camera 0.12.x needs API 23 and flutter_litert 4.x needs API 24, which
+        // matches Flutter 3.50's default. Pin it so the plan's "minSdk 24"
+        // contract is visible here instead of moving silently with Flutter.
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

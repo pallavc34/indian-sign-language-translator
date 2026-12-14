@@ -43,6 +43,8 @@ app.*.map.json
 # Machine-local settings and mobile signing material
 local.properties
 key.properties
+/android/key.properties
+/android/app/isl_key.jks
 *.jks
 *.keystore
 *.p8
@@ -56,3 +58,7 @@ key.properties
 /ios/ExportOptions.manual.plist
 /android/build/
 /ios/Flutter/ephemeral/
+
+# Optional signs-to-speech classifier. The training corpus and redistribution
+# terms are not cleared; keep locally generated weights out of public commits.
+/assets/models/*.tflite

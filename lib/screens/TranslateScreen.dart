@@ -23,6 +23,7 @@ class _TranslateScreenState extends State<TranslateScreen>
   int _utterance = 0, _playback = 0;
   Timer? _endOfSpeech;
   List<String> _words = [];
+  String _currentLetter = '';
   static const phrases = [
     'Hello',
     'How are you?',
@@ -202,7 +203,14 @@ class _TranslateScreenState extends State<TranslateScreen>
           if (!value) _playing = false;
         });
       },
-      onLetter: (id, word, letter) {},
+      onLetter: (id, word, letter) {
+        if (id != _playback || !_playing) return;
+        final current = _words[word].toUpperCase();
+        setState(
+          () => _currentLetter =
+              '$word|$current|$letter|${letter + 1}/${current.length}',
+        );
+      },
       onDone: (id) {
         if (id != _playback || !_playing) return;
         setState(() => _playing = false);
@@ -216,6 +224,19 @@ class _TranslateScreenState extends State<TranslateScreen>
             child: Stack(
               children: [
                 Positioned.fill(child: stage),
+                // Invisible state hook so the integration test can verify
+                // every letter, not just that playback started and stopped.
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: Offstage(
+                    offstage: true,
+                    child: Text(
+                      _currentLetter,
+                      key: const Key('current-letter'),
+                    ),
+                  ),
+                ),
                 if (_playing)
                   Positioned(
                     top: 8,

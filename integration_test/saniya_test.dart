@@ -8,7 +8,7 @@ import 'package:sign_language_translator/screens/MainScaffold.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('Microphone result signs HELLO twice, word by word, then rests', (
+  testWidgets('Microphone result signs HELLO twice, letter by letter', (
     tester,
   ) async {
     // Audio input is deliberately deterministic. The WebView, GLB renderer,
@@ -26,7 +26,7 @@ void main() {
     Future<void> until(bool Function() condition, String description) async {
       final deadline = DateTime.now().add(const Duration(seconds: 60));
       while (!condition() && DateTime.now().isBefore(deadline)) {
-        await tester.pump(const Duration(milliseconds: 45));
+        await tester.pump(const Duration(milliseconds: 40));
       }
       expect(condition(), isTrue, reason: description);
     }
@@ -45,8 +45,24 @@ void main() {
       await tester.pump();
     }
 
-    bool stopVisible() =>
-        find.byTooltip('Stop signing').evaluate().isNotEmpty;
+    bool stopVisible() => find.byTooltip('Stop signing').evaluate().isNotEmpty;
+
+    String? currentLetter() {
+      final finder = find.byKey(
+        const Key('current-letter'),
+        skipOffstage: false,
+      );
+      if (finder.evaluate().isEmpty) return null;
+      return tester.widget<Text>(finder).data;
+    }
+
+    Future<void> expectLetter(int word, int index) async {
+      final expected = '$word|HELLO|$index|${index + 1}/5';
+      await until(
+        () => currentLetter() == expected,
+        'letter $expected (saw ${currentLetter()})',
+      );
+    }
 
     await tester.pumpWidget(const MaterialApp(home: MainScaffold()));
     final mic = find.byTooltip('Microphone');
@@ -68,6 +84,11 @@ void main() {
     expect(stopVisible(), isFalse);
     await result('Hello hello!', 2);
     await until(stopVisible, 'Playback starts after the final transcript');
+    for (var word = 0; word < 2; word++) {
+      for (var index = 0; index < 5; index++) {
+        await expectLetter(word, index);
+      }
+    }
     await until(() => !stopVisible(), 'Playback finishes and Saniya rests');
     await tester.tap(find.text('Hello'));
     await until(stopVisible, 'Replay starts');

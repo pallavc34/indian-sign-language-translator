@@ -8,6 +8,18 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Signs to Speech needs the camera only when the user starts it. The
+         keyboard remains the fallback, so camera hardware stays optional and
+         the app must install on devices without one.
+
+         camera_android_camerax declares `android.hardware.camera.any` without a
+         `required` attribute, which the manifest merger resolves to required.
+         Restating both features here at required=false overrides that, so Play
+         does not filter the app off camera-less devices. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>

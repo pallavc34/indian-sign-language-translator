@@ -4,6 +4,9 @@ Status: the alphabet, continuous playback, the lifelike performance layer and
 the fair-skin presentation are implemented. What remains is signer review and
 device sign-off (phase 5).
 
+This is the plan for the first mode, speech → signs. The second mode,
+signs → speech, has its own [architecture and phased plan](signs-to-speech.md).
+
 The [simulator recording](hello-simulator.mp4) shows the microphone path
 signing HELLO end to end, and the [alphabet review sheet](alphabet-review.jpg)
 pairs every reference photograph with the runtime pose.
@@ -24,10 +27,17 @@ and solves the arms so the hands meet in front of the chest. Compare the source
 image and the runtime pose for each letter in the
 [alphabet review sheet](alphabet-review.jpg).
 
-To revise a pose, edit the relevant row of `tool/saniya/hand_landmarks.json`
-or `hand_landmarks_mp.json`, run `python tool/saniya/build_poses.py` with
-NumPy and SciPy installed, then run `npm ci` and `npm run build` from
-`tool/saniya`. The Flutter app ships the resulting viewer bundle and GLB.
+To revise a pose, edit the relevant row of
+`tool/saniya/hand_landmarks_mix.json` (the builder's default source). Its
+`_sources` map records whether each hand came from MediaPipe (depth in
+image-width fractions) or the hand annotation (depth in millimetres), so the
+builder converts both into the rig's metre scale. Regenerate the file with
+`python tool/saniya/detect_hands.py` after changing the photographs.
+
+Run `python tool/saniya/build_poses.py` with NumPy and SciPy installed, then
+run `npm ci` and `npm run build` from `tool/saniya`. The build is
+reproducible: the default settings reproduce the shipped poses exactly. The
+Flutter app ships the resulting viewer bundle and GLB.
 
 ## Phase 2 — Play arbitrary words continuously
 
@@ -84,14 +94,25 @@ replay and stop. It supplies the recognition result at the speech plugin
 boundary so that timings and text are repeatable.
 
 Run `flutter test integration_test/saniya_test.dart -d DEVICE_ID` with a booted
-mobile simulator or emulator. Run `flutter test test` to check the existing
-image keyboard.
+mobile simulator or emulator. It now verifies every letter of both HELLO words
+through an invisible state hook, so a skipped letter or a missed second L
+fails the test. Run `flutter test test` for the widget and mode-switch tests.
+
+Run `node tool/saniya/engine_test.mjs` from `tool/saniya` for the headless
+animation checks: the repeated-letter release reaches the distal finger bones,
+and HELLO HELLO takes about 6.5 s at 60 fps and about 7.2 s at 10 fps instead
+of stretching with the frame rate.
 
 For sign-off, ask a signer to identify each letter without its caption and
 check transitions in words such as HELLO, BOOK and WATER. Check voice capture,
 permission denial, interruption and retry on the target phones. Record any
 corrections by letter, hand, joint and viewing angle so the corresponding pose
 can be revised independently.
+
+Test notes:
+
+- `node tool/saniya/engine_test.mjs` and `flutter test test` run without a
+  device. The integration test needs a booted emulator or phone.
 
 Known limitations:
 
@@ -101,3 +122,6 @@ Known limitations:
   phone is needed to judge the true motion smoothness.
 - The 19 MB GLB is streamed into the WebView in 512 KB chunks; first load takes
   a few seconds on the emulator.
+- The pose builder is reproducible with its defaults, but the `_sources` map in
+  `hand_landmarks_mix.json` must stay in sync with the hands it contains. If a
+  hand is swapped between MediaPipe and the annotation, update its source too.

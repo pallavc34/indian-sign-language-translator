@@ -26,6 +26,12 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: const MainScaffold(),
+      // Direct entry point for the camera mode. It currently resolves to the
+      // same scaffold as home, so adding it does not change visible behaviour.
+      routes: <String, WidgetBuilder>{
+        MainScaffold.signsToSpeechRoute: (context) =>
+            const MainScaffold(initialMode: AppMode.signsToSpeech),
+      },
       theme: appThemeData,
       darkTheme: darkAppThemeData,
       themeMode: ThemeMode.system,

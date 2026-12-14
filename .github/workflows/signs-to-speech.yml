@@ -1,0 +1,222 @@
+name: Signs to Speech
+
+# The host-side acceptance pass from docs/phaseplan/signs-to-speech.md §6. It
+# deliberately contains no device or camera lane: FPS, permissions, TalkBack and
+# the APK/IPA size delta are manual checks on one Android phone and one iPhone.
+# Everything here must stay runnable on a public runner without the private
+# corpus.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      signs_corpus:
+        description: >-
+          Absolute path to the private corpus checkout. Leave empty on public
+          runners; corpus steps are then reported as pending, never as passed.
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signs-to-speech-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  SIGNS_MODEL: assets/models/signs_to_speech_v1.tflite
+  # `github.event.inputs` is defined (empty) on push/PR, unlike `inputs`, which
+  # only exists for dispatch and reusable workflows.
+  SIGNS_CORPUS: ${{ github.event.inputs.signs_corpus || vars.SIGNS_CORPUS || '' }}
+
+jobs:
+  host:
+    name: Host gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@0ca7a949e71ae44c8e688a51c5e7e93b2c87e295 # v2.22.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Install Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+
+      # dartcv4 compiles OpenCV from source through the native-assets build
+      # hook, so the runner needs a CMake and Ninja that the hook can find.
+      - name: Verify native build tools
+        run: |
+          cmake --version
+          ninja --version
+          # The ndkVersion above is the one Flutter 3.50.1 resolves for AGP 9.
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+
+      - name: Install Dart dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: >-
+          dart format --output=none --set-exit-if-changed
+          lib/features/signs_to_speech
+          test/signs_to_speech
+          integration_test/signs_to_speech_test.dart
+
+      - name: Analyze
+        run: flutter analyze --no-pub
+
+      - name: Run unit and widget tests
+        run: >-
+          flutter test --no-pub
+          test/signs_to_speech
+          test/widget_test.dart
+          test/switch_test.dart
+
+      # Platform floors are part of the frozen dependency decision, so assert
+      # them instead of trusting that a dependency bump did not move them.
+      - name: Verify platform floors
+        run: |
+          set -eu
+          grep -q "minSdk = 24" android/app/build.gradle
+          grep -q "platform :ios, '15.0'" ios/Podfile
+          grep -q "IPHONEOS_DEPLOYMENT_TARGET = 15.0" ios/Runner.xcodeproj/project.pbxproj
+          grep -q "deployment_target: '15.0'" pubspec.yaml
+          echo "Android minSdk 24, iOS 15.0, and the dartcv4 iOS hook are in place."
+
+      # The private corpus never reaches a public runner. Detect it by path, not
+      # by content, because the audit is intentionally the only record of it.
+      - name: Guard against a committed corpus
+        run: |
+          if git ls-files | grep -E '(^|/)Downloads/data'; then
+            echo "::error::The private corpus must not be tracked by git."
+            exit 1
+          fi
+          echo "No corpus paths are tracked."
+
+      # pubspec.yaml declares assets/models/. Keep the directory tracked with
+      # .keep so a public checkout without the unlicensed classifier still
+      # builds and reports the model-dependent gates as PENDING.
+      - name: Verify the model asset directory is committed
+        run: |
+          if [ ! -d assets/models ]; then
+            echo "::error::pubspec.yaml declares assets/models/ but it is not in the checkout."
+            exit 1
+          fi
+
+      - name: Detect a bundled classifier
+        id: model
+        run: |
+          if [ -f "$SIGNS_MODEL" ] && [ "$(wc -c < "$SIGNS_MODEL")" -ge 1024 ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Found $SIGNS_MODEL ($(wc -c < "$SIGNS_MODEL") bytes)."
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Classifier parity and bundle size: PENDING"
+              echo ""
+              echo "No real \`$SIGNS_MODEL\` is bundled, so the parity and 12 MB"
+              echo "bundle gates cannot run. This is not a pass; see"
+              echo "docs/phaseplan/signs-to-speech.md §6."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # A real model must never ship without its parity vectors, so a missing
+      # parity test fails here rather than being skipped.
+      - name: Run model parity
+        if: steps.model.outputs.present == 'true'
+        run: >-
+          flutter test --no-pub tool/recognition/parity_test.dart
+          --dart-define=SIGNS_MODEL=$SIGNS_MODEL
+
+      - name: Build a debug APK for the target ABI
+        run: >-
+          flutter build apk --debug --no-pub
+          --target-platform android-arm64
+
+      - name: Check the model bundle size
+        if: steps.model.outputs.present == 'true'
+        run: >-
+          dart run tool/recognition/check_bundle_size.dart
+          --apk build/app/outputs/flutter-apk/app-debug.apk
+          --max-bytes 12000000
+
+      - name: Record the pending corpus lane
+        if: env.SIGNS_CORPUS == ''
+        run: |
+          {
+            echo "### Corpus extraction/training/evaluation: PENDING"
+            echo ""
+            echo "No corpus path was supplied, so scan, extraction, split, train,"
+            echo "and evaluation did not run. Offline tests above used committed"
+            echo "fixtures only. Dispatch this workflow with \`signs_corpus\` to"
+            echo "run the private lane on a provisioned machine."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::Corpus lane pending: SIGNS_CORPUS is not set."
+
+      # Corpus-dependent tooling is owned by the data/model work package. Run it
+      # only when the corpus is supplied; a missing local tool is still pending,
+      # never a silent pass.
+      - name: Run the corpus lane
+        if: env.SIGNS_CORPUS != ''
+        run: |
+          set -eu
+          if [ ! -d "$SIGNS_CORPUS" ]; then
+            echo "::error::SIGNS_CORPUS is set but $SIGNS_CORPUS does not exist."
+            exit 1
+          fi
+          pending() {
+            {
+              echo "### $1: PENDING"
+              echo ""
+              echo "$2"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$1 pending: $2"
+          }
+          if [ ! -f tool/recognition/scan.dart ]; then
+            pending "Corpus scan" "tool/recognition/scan.dart is not implemented yet."
+          else
+            dart run tool/recognition/scan.dart \
+              --root "$SIGNS_CORPUS" --expect-classes 35 --frames 1200
+          fi
+          if [ ! -f tool/recognition/extract_test.dart ]; then
+            pending "Contract 1 extraction" "tool/recognition/extract_test.dart is not implemented yet."
+          else
+            flutter test tool/recognition/extract_test.dart \
+              --dart-define=SIGNS_CORPUS="$SIGNS_CORPUS" \
+              --dart-define=SIGNS_OUT=/tmp/signs-v1
+          fi
+
+      - name: Summarize the pass
+        if: always()
+        run: |
+          {
+            echo "## Signs-to-speech host gates"
+            echo ""
+            echo "| Gate | Result |"
+            echo "| --- | --- |"
+            echo "| Format, analyze, unit/widget | See job steps |"
+            echo "| Classifier parity | ${{ steps.model.outputs.present == 'true' && 'Ran' || 'Pending (no real model)' }} |"
+            echo "| 12 MB bundle size | ${{ steps.model.outputs.present == 'true' && 'Ran' || 'Pending (no real model)' }} |"
+            echo "| Private corpus lane | ${{ env.SIGNS_CORPUS != '' && 'Ran where implemented, pending otherwise' || 'Pending (no corpus)' }} |"
+            echo ""
+            echo "Device-only checks (FPS, permissions, TalkBack/VoiceOver, camera"
+            echo "denial, airplane mode, IPA size) are not part of this host pass."
+          } >> "$GITHUB_STEP_SUMMARY"

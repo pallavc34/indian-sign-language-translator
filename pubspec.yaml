@@ -15,7 +15,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 2.1.1+9
+version: 2.3.0+9
 
 environment:
   sdk: ^3.14.0
@@ -30,6 +30,14 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
   flutter_tts: ^4.2.5
+
+  # Signs-to-speech sensing and on-device inference. Feature code reaches these
+  # only through lib/features/signs_to_speech/contracts.dart and factories.dart,
+  # so widget and unit tests never load a platform plugin.
+  camera: ^0.12.2
+  hand_detection: ^4.3.2
+  flutter_litert: ^4.2.0
+
   font_awesome_flutter: ^11.0.0
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.1
@@ -91,3 +99,12 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/custom-fonts/#from-packages
+
+# hand_detection 4.3.2 asks for this hook so dartcv4's iOS build hook targets
+# iOS 15 on Xcode 27. The value must stay exactly the Runner deployment target
+# (15.0); raising only the Runner would leave the hook framework behind.
+hooks:
+  user_defines:
+    dartcv4:
+      ios:
+        deployment_target: '15.0'

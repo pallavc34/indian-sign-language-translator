@@ -115,12 +115,32 @@ async function main() {
       }
     });
   }
-  const names = Object.keys(poses.welcome);
+  const armNames = Object.keys(poses.welcome);
+  const bodyNames = [
+    'pelvis',
+    'spine_01',
+    'spine_02',
+    'spine_03',
+    'neck_01',
+    'head',
+    'clavicle_l',
+    'clavicle_r',
+    'eye_l',
+    'eye_r',
+  ];
+  const names = [...armNames, ...bodyNames];
   const bones = names.map((name) => avatar.getObjectByName(name));
+  const rest = names.map((name, i) =>
+    i < armNames.length ? null : bones[i].quaternion.clone(),
+  );
   const library = Object.fromEntries(
-    Object.entries(poses).map(([name, q]) => [
-      name,
-      names.map((b) => new THREE.Quaternion().fromArray(q[b])),
+    Object.entries(poses).map(([poseName, q]) => [
+      poseName,
+      names.map((name, i) =>
+        i < armNames.length
+          ? new THREE.Quaternion().fromArray(q[name])
+          : rest[i].clone(),
+      ),
     ]),
   );
   let faceMesh = null;

@@ -8,6 +8,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SignsToSpeechTranslator()));
 
     const emptyPrompt = 'Tap signs to build words...';
+    expect(find.text('Camera'), findsNothing);
     final letterA = find.byWidgetPredicate(
       (widget) =>
           widget is Image && widget.image == const AssetImage('images/a.png'),
