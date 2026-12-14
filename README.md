@@ -110,11 +110,13 @@ arm64 emulator using the historical debug build 2.1.1+9; no camera or microphone
 granted during capture. These are product-surface captures, not camera-model
 accuracy evidence.
 
-![Saniya ready in Speech to Signs](docs/screenshots/speech-to-signs-ready.png)
-![Typed English playback with Saniya](docs/screenshots/speech-to-signs-typed-hello.png)
-![Saniya playback with stop control](docs/screenshots/speech-to-signs-playback.png)
-![ISL alphabet keyboard fallback](docs/screenshots/signs-to-speech-keyboard.png)
-![Zoomed A handshape reference](docs/screenshots/signs-to-speech-zoom-a.png)
+<p align="center">
+  <a href="docs/screenshots/speech-to-signs-ready.png"><img src="docs/screenshots/speech-to-signs-ready.png" width="18%" alt="Saniya ready in Speech to Signs"></a>
+  <a href="docs/screenshots/speech-to-signs-typed-hello.png"><img src="docs/screenshots/speech-to-signs-typed-hello.png" width="18%" alt="Typed English playback with Saniya"></a>
+  <a href="docs/screenshots/speech-to-signs-playback.png"><img src="docs/screenshots/speech-to-signs-playback.png" width="18%" alt="Saniya playback with stop control"></a>
+  <a href="docs/screenshots/signs-to-speech-keyboard.png"><img src="docs/screenshots/signs-to-speech-keyboard.png" width="18%" alt="ISL alphabet keyboard fallback"></a>
+  <a href="docs/screenshots/signs-to-speech-zoom-a.png"><img src="docs/screenshots/signs-to-speech-zoom-a.png" width="18%" alt="Zoomed A handshape reference"></a>
+</p>
 
 ## Research context
 
