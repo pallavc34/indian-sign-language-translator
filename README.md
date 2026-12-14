@@ -40,6 +40,22 @@ single-signer development model for static A–Z and digits 1–9, with no digit
 word-sign translation, continuous signing, or signer-disjoint accuracy claim.
 See the [camera mode plan](docs/phaseplan/signs-to-speech.md) and [model card](docs/models/model_card.md).
 
+## Research context
+
+The original project is described in the authors' paper **“Two Way Sign Language
+Translator”**, by Shubham Mishra, Pallav Chaudhari, Mehul Vartak, and Tanzeem
+Syed, **International Journal for Scientific Research and Development**, volume 7,
+issue 8, pp. 451–454 (2019). The journal's article page provides the verified
+metadata and PDF: [article record](https://ijsrd.com/Article.php?manuscript=IJSRDV7I80455) ·
+[PDF](https://ijsrd.com/articles/IJSRDV7I80455.pdf).
+
+That paper is historical project context, not evidence for the current camera
+model's accuracy. The current model card and test reports are the authority for
+the source tree. The supplied local image corpus has no licence or terms file;
+the project owner's prior statement that it is permissive is not sufficient
+provenance for redistribution. Do not publish corpus images or derived weights
+until provenance and redistribution terms are recorded.
+
 ---
 
 ## Key Features
@@ -117,24 +133,6 @@ accuracy evidence.
   <a href="docs/screenshots/signs-to-speech-keyboard.png"><img src="docs/screenshots/signs-to-speech-keyboard.png" width="18%" alt="ISL alphabet keyboard fallback"></a>
   <a href="docs/screenshots/signs-to-speech-zoom-a.png"><img src="docs/screenshots/signs-to-speech-zoom-a.png" width="18%" alt="Zoomed A handshape reference"></a>
 </p>
-
-## Research context
-
-The original project is described in the authors' paper **“Two Way Sign Language
-Translator”**, by Shubham Mishra, Pallav Chaudhari, Mehul Vartak, and Tanzeem
-Syed, *International Journal for Scientific Research and Development*, volume 7,
-issue 8, pp. 451–454 (2019). The journal's article page provides the verified
-metadata and PDF: [article record](https://ijsrd.com/Article.php?manuscript=IJSRDV7I80455) ·
-[PDF](https://ijsrd.com/articles/IJSRDV7I80455.pdf).
-
-That paper is historical project context, not evidence for the current camera
-model's accuracy. The current model card and test reports are the authority for
-the source tree. The supplied local image corpus has no licence or terms file;
-the project owner's prior statement that it is permissive is not sufficient
-provenance for redistribution. Do not publish corpus images or derived weights
-until provenance and redistribution terms are recorded.
-
----
 
 ## Build and Run on Android or iOS
 
