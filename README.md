@@ -49,13 +49,6 @@ issue 8, pp. 451–454 (2019). The journal's article page provides the verified
 metadata and PDF: [article record](https://ijsrd.com/Article.php?manuscript=IJSRDV7I80455) ·
 [PDF](https://ijsrd.com/articles/IJSRDV7I80455.pdf).
 
-That paper is historical project context, not evidence for the current camera
-model's accuracy. The current model card and test reports are the authority for
-the source tree. The supplied local image corpus has no licence or terms file;
-the project owner's prior statement that it is permissive is not sufficient
-provenance for redistribution. Do not publish corpus images or derived weights
-until provenance and redistribution terms are recorded.
-
 ---
 
 ## Key Features
